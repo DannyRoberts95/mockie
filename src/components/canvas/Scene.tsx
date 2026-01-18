@@ -39,6 +39,7 @@ export const Scene = forwardRef<CameraRigHandle, SceneProps>((_, cameraRef) => {
               spacing={layout.gridSpacing}
               rowStagger={layout.rowStagger}
               gridRotation={layout.gridRotation}
+              maxRowWidth={layout.maxRowWidth}
               appearance={deviceAppearance}
             />
           </Suspense>

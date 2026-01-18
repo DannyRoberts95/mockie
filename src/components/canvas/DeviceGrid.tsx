@@ -7,6 +7,7 @@ interface DeviceGridProps {
   spacing?: number
   rowStagger?: number
   gridRotation?: number
+  maxRowWidth?: number
   appearance?: DeviceAppearance
 }
 
@@ -23,20 +24,42 @@ const getDeviceDimensions = (deviceType: DeviceType): { width: number; height: n
 }
 
 // Calculate positions with consistent padding between devices
+// Break rows when accumulated width exceeds maxRowWidth
 const calculateGridPositions = (
   devices: DeviceInstance[],
   padding: number,
   rowStagger: number,
-  cols: number = 3
+  maxRowWidth: number
 ): [number, number, number][] => {
   if (devices.length === 0) return []
   
   const positions: [number, number, number][] = []
   
-  // Group devices into rows
+  // Group devices into rows based on maxRowWidth
   const rows: DeviceInstance[][] = []
-  for (let i = 0; i < devices.length; i += cols) {
-    rows.push(devices.slice(i, i + cols))
+  let currentRow: DeviceInstance[] = []
+  let currentRowWidth = 0
+  
+  for (const device of devices) {
+    const deviceWidth = getDeviceDimensions(device.type).width
+    const widthWithPadding = currentRow.length > 0 ? deviceWidth + padding : deviceWidth
+    
+    // Check if adding this device would exceed maxRowWidth
+    if (currentRow.length > 0 && currentRowWidth + widthWithPadding > maxRowWidth) {
+      // Start a new row
+      rows.push(currentRow)
+      currentRow = [device]
+      currentRowWidth = deviceWidth
+    } else {
+      // Add to current row
+      currentRow.push(device)
+      currentRowWidth += widthWithPadding
+    }
+  }
+  
+  // Don't forget the last row
+  if (currentRow.length > 0) {
+    rows.push(currentRow)
   }
   
   // Calculate row heights (max height in each row)
@@ -98,14 +121,15 @@ export const DeviceGrid = ({
   spacing = 0.3,
   rowStagger = 0,
   gridRotation = -45,
+  maxRowWidth = 8,
   appearance,
 }: DeviceGridProps) => {
   const devices = useDeviceStore((state) => state.devices)
   
-  // Calculate positions based on actual device sizes
+  // Calculate positions based on actual device sizes and maxRowWidth
   const positions = useMemo(
-    () => calculateGridPositions(devices, spacing, rowStagger, 3),
-    [devices, spacing, rowStagger]
+    () => calculateGridPositions(devices, spacing, rowStagger, maxRowWidth),
+    [devices, spacing, rowStagger, maxRowWidth]
   )
   
   // Convert rotation from degrees to radians
